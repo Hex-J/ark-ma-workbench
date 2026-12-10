@@ -65,7 +65,7 @@ class FakeArk:
             return "data: " + json.dumps(e) + "\n\n"
 
         async def body():
-            yield ": ready\r\n\r\n"
+            yield ": ready\n"
             if attempt == 1:
                 await self.caught_up.wait()
                 stop = len(self.events) if self.cut is None else self.cut

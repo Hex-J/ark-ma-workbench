@@ -71,7 +71,7 @@ def test_pending_matches_answer_kind():
 
 
 def test_every_byte_split_including_crlf_and_utf8():
-    wire = ": ready\r\n\r\n: ping\n\nevent: foo\ndata: 甲\r\ndata: 乙\r\n\r\n".encode()
+    wire = ": ready\r\n: ping\nevent: foo\ndata: 甲\r\ndata: 乙\r\n\r\n".encode()
     for cut in range(len(wire) + 1):
         seen = []
         reader = SSEDecoder(seen.append, clock=lambda: "now")
@@ -81,6 +81,19 @@ def test_every_byte_split_including_crlf_and_utf8():
         assert frames[-1].data == "甲\n乙" and frames[-1].event == "foo"
         assert sum(f.byte_length for f in frames) == len(wire)
         assert all(f.timestamp == "now" for f in frames)
+
+
+def test_single_newline_ready_emits_immediately_and_double_newline_stays_clean():
+    reader = SSEDecoder(clock=lambda: "now")
+    ready = reader.feed(b": ready\n")
+    assert len(ready) == 1 and ready[0].comments == ["ready"] and ready[0].raw == ": ready\n"
+    assert reader.feed(b"\n") == []
+    double_wire = ": ready\r\n\r\n: ping\n\nevent: foo\ndata: bar\n\n".encode()
+    for cut in range(len(double_wire) + 1):
+        dec = SSEDecoder(clock=lambda: "now")
+        out = dec.feed(double_wire[:cut]) + dec.feed(double_wire[cut:])
+        assert [f.comments for f in out] == [["ready"], ["ping"], []]
+        assert out[-1].event == "foo" and out[-1].data == "bar"
 
 
 def test_pair_by_reference_across_interleaved_requests_and_offsets():

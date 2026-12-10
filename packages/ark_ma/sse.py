@@ -14,6 +14,9 @@ class RawFrame:
     data: str | None
 
 
+_LINE = re.compile(rb"\r\n|\n")
+
+
 class SSEDecoder:
     def __init__(
         self,
@@ -23,27 +26,53 @@ class SSEDecoder:
         self.buffer = bytearray()
         self.clock = clock
         self.on_raw_frame = on_raw_frame
+        self._raw = bytearray()
+        self._comments: list[str] = []
+        self._data: list[str] = []
+        self._event = ""
+
+    def _emit(self, raw_bytes: bytes, comments: list[str], event: str, data: list[str]) -> RawFrame:
+        frame = RawFrame(
+            self.clock(),
+            len(raw_bytes),
+            raw_bytes.decode(),
+            comments,
+            event,
+            "\n".join(data) if data else None,
+        )
+        if self.on_raw_frame:
+            self.on_raw_frame(frame)
+        return frame
 
     def feed(self, chunk: bytes) -> list[RawFrame]:
         self.buffer.extend(chunk)
-        frames = []
-        while match := re.search(rb"\r?\n\r?\n", self.buffer):
+        frames: list[RawFrame] = []
+        while match := _LINE.search(self.buffer):
             end = match.end()
-            raw = bytes(self.buffer[:end]).decode()
+            raw_line = bytes(self.buffer[:end])
             del self.buffer[:end]
-            comments, data = [], []
-            event = ""
-            for line in raw.replace("\r\n", "\n").split("\n"):
-                name, _, value = line.partition(":")
-                value = value.removeprefix(" ")
-                if line.startswith(":"):
-                    comments.append(value)
-                elif name == "data":
-                    data.append(value)
-                elif name == "event":
-                    event = value
-            frame = RawFrame(self.clock(), end, raw, comments, event, "\n".join(data) if data else None)
-            if self.on_raw_frame:
-                self.on_raw_frame(frame)
-            frames.append(frame)
+            body = raw_line[:-2] if raw_line.endswith(b"\r\n") else raw_line[:-1]
+            if not body:
+                if self._raw:
+                    self._raw.extend(raw_line)
+                    frames.append(self._emit(bytes(self._raw), self._comments, self._event, self._data))
+                    self._raw.clear()
+                    self._comments, self._data, self._event = [], [], ""
+                continue
+            line = body.decode()
+            if line.startswith(":"):
+                comment = line[1:].removeprefix(" ")
+                if not self._raw:
+                    frames.append(self._emit(raw_line, [comment], "", []))
+                else:
+                    self._raw.extend(raw_line)
+                    self._comments.append(comment)
+                continue
+            self._raw.extend(raw_line)
+            name, _, value = line.partition(":")
+            value = value.removeprefix(" ")
+            if name == "data":
+                self._data.append(value)
+            elif name == "event":
+                self._event = value
         return frames
