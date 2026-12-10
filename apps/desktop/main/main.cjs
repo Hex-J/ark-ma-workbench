@@ -59,9 +59,22 @@ app.whenReady().then(async () => {
     throw new Error('Expected a loopback renderer URL')
   }
   origin = url.origin
-  window = new BrowserWindow({ webPreferences: {
-    preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true
-  } })
+  window = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 1180,
+    minHeight: 760,
+    backgroundColor: '#0A0B0D',
+    ...(process.platform === 'darwin'
+      ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 15 } }
+      : {}),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  })
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', (event, target) => {
     if (new URL(target).origin !== origin) event.preventDefault()
