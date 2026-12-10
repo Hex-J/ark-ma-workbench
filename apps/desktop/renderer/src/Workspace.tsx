@@ -197,7 +197,14 @@ export function Workspace({
   data: SessionData;
   agents: AgentRecord[];
   envs: EnvironmentRecord[];
-  onFork: (spec: { agentId?: string; envId?: string; initialPrompt?: string; forkOfTitle?: string }) => void;
+  onFork: (spec: {
+    agentId?: string;
+    envId?: string;
+    prompt?: string;
+    forkOfTitle?: string;
+    forkOriginAgentId?: string;
+    forkOriginEnvId?: string;
+  }) => void;
 }) {
   const { snap, derived } = data;
   const { turnId, selId, flash } = useFocus();
@@ -240,8 +247,10 @@ export function Workspace({
     onFork({
       agentId: agentId ?? undefined,
       envId: s.environment_id ?? undefined,
-      initialPrompt: firstPrompt,
+      prompt: firstPrompt,
       forkOfTitle: s.title || shortId(s.id),
+      forkOriginAgentId: agentId ?? undefined,
+      forkOriginEnvId: s.environment_id ?? undefined,
     });
 
   return (

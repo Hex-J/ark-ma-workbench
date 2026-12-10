@@ -254,15 +254,18 @@ function LeftRail(props: {
   envs: EnvironmentRecord[];
   selected: string | null;
   viewMode: ViewMode;
+  draft: DraftSpec | null;
   filter: string;
   onFilterChange: (q: string) => void;
   onSelect: (id: string) => void;
   onNewDraft: () => void;
+  onFocusDraft: () => void;
+  onDiscardDraft: () => void;
   onToggleLibrary: () => void;
   openDialog: (d: DialogKind) => void;
   onRemoveKey: () => void;
 }) {
-  const { collapsed, status, sessions, agents, envs, selected, viewMode, filter, onFilterChange, onSelect, onNewDraft, onToggleLibrary, openDialog } = props;
+  const { collapsed, status, sessions, agents, envs, selected, viewMode, draft, filter, onFilterChange, onSelect, onNewDraft, onFocusDraft, onDiscardDraft, onToggleLibrary, openDialog } = props;
   const hasKey = !!status?.has_key;
   const agentById = useMemo(() => new Map(agents.map((a) => [a.id, a])), [agents]);
   const envById = useMemo(() => new Map(envs.map((e) => [e.id, e])), [envs]);
@@ -326,10 +329,16 @@ function LeftRail(props: {
     );
   };
 
+  const showDraftRow = !!draft && (viewMode === 'draft' || draft.prompt.trim().length > 0) && !filter.trim();
+  const draftAgentName = draft?.agentId ? agentById.get(draft.agentId)?.name ?? shortId(draft.agentId) : null;
+  const draftEnvName = draft?.envId ? envById.get(draft.envId)?.name ?? shortId(draft.envId) : null;
+  const draftPairLabel = draftAgentName && draftEnvName ? `${draftAgentName} · ${draftEnvName}` : draftAgentName || draftEnvName || 'Pick pair';
+  const draftTitle = draft?.prompt.trim().split('\n')[0] || (draft?.forkOfTitle ? `Fork of ${draft.forkOfTitle}` : 'New session');
+
   return (
     <nav className="rail">
       <div className="rail-top">
-        <button className={`rail-new${viewMode === 'draft' ? ' on' : ''}`} onClick={onNewDraft} title="Draft a new Session (⌘N)">
+        <button className={`rail-new${viewMode === 'draft' ? ' on' : ''}`} onClick={onNewDraft} title="New Session (⌘N)">
           <span>+ New Session</span>
           <span className="grow" />
           <kbd className="kbd">⌘N</kbd>
@@ -362,13 +371,38 @@ function LeftRail(props: {
               <span>Live</span>
               <span className="rail-count num">{live.length}</span>
             </div>
+            {showDraftRow && (
+              <div className="srow-draft-wrap">
+                <button
+                  className={`srow-rail srow-draft${viewMode === 'draft' ? ' on' : ''}`}
+                  onClick={onFocusDraft}
+                  title={`Draft · ${draftPairLabel}`}
+                >
+                  <div className="srow-line1">
+                    <span className="dot mode-demo" />
+                    <span className="ell srow-title">{draftTitle}</span>
+                    <span className="muted xs srow-meta">draft</span>
+                  </div>
+                  <div className="ell mono muted xs srow-pair">{draftPairLabel}</div>
+                </button>
+                <button
+                  type="button"
+                  className="srow-discard"
+                  onClick={onDiscardDraft}
+                  title="Discard draft"
+                  aria-label="Discard draft"
+                >
+                  ×
+                </button>
+              </div>
+            )}
             {live.length > 0 ? (
               live.map(renderSession)
-            ) : !filter.trim() ? (
+            ) : !showDraftRow && !filter.trim() ? (
               <div className="rail-empty">{hasKey ? 'No live sessions yet' : 'Demo mode — add key to go live'}</div>
-            ) : (
+            ) : !showDraftRow ? (
               <div className="rail-empty">None matching</div>
-            )}
+            ) : null}
 
             <button
               className="rail-group-btn"
@@ -584,26 +618,45 @@ export function App() {
       clear();
       setSelected(id);
       setViewMode('session');
+      setDraft((d) => (d && !d.prompt.trim() && !d.forkOfTitle ? null : d));
     },
     [clear],
   );
 
+  const discardDraft = useCallback(() => {
+    setDraft(null);
+    setViewMode((v) => (v === 'draft' ? 'session' : v));
+  }, []);
+
   const startDraft = useCallback(
-    (overrides?: { agentId?: string; envId?: string; initialPrompt?: string; forkOfTitle?: string }) => {
+    (overrides?: {
+      agentId?: string;
+      envId?: string;
+      prompt?: string;
+      forkOfTitle?: string;
+      forkOriginAgentId?: string;
+      forkOriginEnvId?: string;
+    }) => {
+      if (!overrides && draft) {
+        setViewMode('draft');
+        setScopeExpanded(false);
+        return;
+      }
       const pair = readLastPair(agents, envs);
       const agentId = overrides?.agentId && agents.some((a) => a.id === overrides.agentId) ? overrides.agentId : overrides?.agentId || pair.agentId;
       const envId = overrides?.envId && envs.some((e) => e.id === overrides.envId) ? overrides.envId : overrides?.envId || pair.envId;
       setDraft({
         agentId,
         envId,
-        title: '',
-        initialPrompt: overrides?.initialPrompt ?? '',
+        prompt: overrides?.prompt ?? '',
         forkOfTitle: overrides?.forkOfTitle,
+        forkOriginAgentId: overrides?.forkOriginAgentId,
+        forkOriginEnvId: overrides?.forkOriginEnvId,
       });
       setViewMode('draft');
       setScopeExpanded(false);
     },
-    [agents, envs],
+    [agents, envs, draft],
   );
 
   const toggleLibrary = useCallback(() => {
@@ -652,6 +705,7 @@ export function App() {
           setViewMode(prevView);
           return;
         }
+        if (viewMode === 'draft') return;
         const tag = (e.target as HTMLElement | null)?.tagName;
         if (tag !== 'INPUT' && tag !== 'TEXTAREA') clear();
       }
@@ -735,10 +789,16 @@ export function App() {
             envs={envs}
             selected={selected}
             viewMode={viewMode}
+            draft={draft}
             filter={filter}
             onFilterChange={setFilter}
             onSelect={selectSession}
             onNewDraft={() => startDraft()}
+            onFocusDraft={() => {
+              setViewMode('draft');
+              setScopeExpanded(false);
+            }}
+            onDiscardDraft={discardDraft}
             onToggleLibrary={toggleLibrary}
             openDialog={setDialog}
             onRemoveKey={() => void api.deleteKey().then(onStatus, (e) => setBootErr(errMsg(e)))}
@@ -767,16 +827,14 @@ export function App() {
                 onChange={(patch) => setDraft((d) => (d ? { ...d, ...patch } : d))}
                 onCreateAgent={() => setDialog('agent')}
                 onCreateEnv={() => setDialog('env')}
+                onOpenTemplates={toggleLibrary}
                 onNeedKey={() => setDialog('key')}
                 onCreatedAndSent={(s) => {
                   setSessions((xs) => [s, ...xs.filter((x) => x.id !== s.id)]);
                   setDraft(null);
                   selectSession(s.id);
                 }}
-                onCancel={() => {
-                  setDraft(null);
-                  setViewMode('session');
-                }}
+                onEscapeEmpty={discardDraft}
               />
             ) : (
               <Workspace data={data} agents={agents} envs={envs} onFork={startDraft} />
