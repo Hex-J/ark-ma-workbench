@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain, nativeTheme } = require('electron')
 const { spawn } = require('node:child_process')
 const { writeFile } = require('node:fs/promises')
 const path = require('node:path')
@@ -59,12 +59,13 @@ app.whenReady().then(async () => {
     throw new Error('Expected a loopback renderer URL')
   }
   origin = url.origin
+  const themeBg = () => (nativeTheme?.shouldUseDarkColors === false ? '#FFFFFF' : '#0A0B0D')
   window = new BrowserWindow({
     width: 1440,
     height: 900,
     minWidth: 1180,
     minHeight: 760,
-    backgroundColor: '#0A0B0D',
+    backgroundColor: themeBg(),
     ...(process.platform === 'darwin'
       ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 15 } }
       : {}),
@@ -74,6 +75,9 @@ app.whenReady().then(async () => {
       nodeIntegration: false,
       sandbox: true,
     },
+  })
+  nativeTheme?.on?.('updated', () => {
+    if (window && !window.isDestroyed?.()) window.setBackgroundColor?.(themeBg())
   })
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', (event, target) => {

@@ -3,8 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
     <title>Managed-Agent Workbench</title>
+    <script>
+      (() => {
+        try {
+          const pref = localStorage.getItem('wb.theme');
+          const resolved =
+            pref === 'light' || pref === 'dark'
+              ? pref
+              : window.matchMedia('(prefers-color-scheme: light)').matches
+                ? 'light'
+                : 'dark';
+          document.documentElement.dataset.theme = resolved;
+        } catch {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

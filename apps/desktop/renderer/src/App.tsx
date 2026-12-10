@@ -15,6 +15,45 @@ import { Workspace } from './Workspace';
 const DEFAULT_MODEL = 'doubao-seed-2-1-pro-260628';
 const TOOLSET = 'agent_toolset_20260916';
 
+type ThemePref = 'system' | 'light' | 'dark';
+
+function readThemePref(): ThemePref {
+  try {
+    const v = localStorage.getItem('wb.theme');
+    if (v === 'light' || v === 'dark' || v === 'system') return v;
+  } catch {
+    // ignore storage errors
+  }
+  return 'system';
+}
+
+function useTheme() {
+  const [pref, setPref] = useState<ThemePref>(readThemePref);
+  const [sysLight, setSysLight] = useState(() => window.matchMedia('(prefers-color-scheme: light)').matches);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const onChange = (e: MediaQueryListEvent) => setSysLight(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const resolved: 'light' | 'dark' = pref === 'system' ? (sysLight ? 'light' : 'dark') : pref;
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = resolved;
+    try {
+      if (pref === 'system') localStorage.removeItem('wb.theme');
+      else localStorage.setItem('wb.theme', pref);
+    } catch {
+      // ignore storage errors
+    }
+  }, [pref, resolved]);
+
+  const cycle = () => setPref((p) => (p === 'system' ? 'light' : p === 'light' ? 'dark' : 'system'));
+  return { pref, resolved, cycle };
+}
+
 function agentIdOf(s: SessionRecord): string | null {
   return typeof s.agent === 'string' ? s.agent : s.agent?.id ?? null;
 }
@@ -481,6 +520,7 @@ function StatusBar({
 
 export function App() {
   const focus = useFocusState();
+  const theme = useTheme();
   const [status, setStatus] = useState<StatusResponse | null>(null);
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [agents, setAgents] = useState<AgentRecord[]>([]);
@@ -665,6 +705,14 @@ export function App() {
             </>
           )}
           <span className="grow" />
+          <button
+            className="icon-btn nodrag"
+            onClick={theme.cycle}
+            title={`Theme: ${theme.pref === 'system' ? `System (${theme.resolved})` : theme.pref} — click to switch`}
+            aria-label="Switch color theme"
+          >
+            {theme.pref === 'system' ? '◐' : theme.pref === 'light' ? '☀' : '☾'}
+          </button>
           {viewMode === 'session' && (
             <button className={`icon-btn nodrag${scopeOpen ? ' on' : ''}`} onClick={() => setScopeOpen((o) => !o)} title="Toggle microscope (⌥⌘I)">◨</button>
           )}

@@ -23,14 +23,79 @@
   --error: #dc3c3d;
   --cache: #6aabf1;
   --backfill: rgb(255 255 255 / 0.045);
+  --backfill-stroke: rgb(255 255 255 / 0.14);
   --status-warn: #fbb315;
   --status-good: #0aac23;
+
+  --ink-bad: #f08a8a;
+  --ink-good: #7fd88c;
+  --ink-json-str: #c9cbcf;
+  --banner-warn-bg: var(--bg-2);
+  --banner-bad-bg: var(--bg-2);
+  --banner-good-bg: var(--bg-2);
+  --turn-focus: rgb(255 255 255 / 0.025);
+  --flash-bg: rgb(255 255 255 / 0.12);
+  --kbd-on-ink: var(--bg-2);
+  --kbd-on-border: rgb(0 0 0 / 0.22);
+  --kbd-on-bg: rgb(0 0 0 / 0.08);
+  --badge-ink: var(--bg-0);
+  --scrim: rgb(0 0 0 / 0.55);
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.45);
+  --shadow-pill: 0 6px 18px rgb(0 0 0 / 0.5);
+  --shadow-dialog: 0 24px 60px rgb(0 0 0 / 0.6);
 
   --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
   --tl-inset: 12px;
   --r: 6px;
   color-scheme: dark;
+}
+:root[data-theme='light'] {
+  --bg-0: #ffffff;
+  --bg-1: #f6f7f9;
+  --bg-2: #edeff3;
+  --bg-3: #e3e6ec;
+  --bg-4: #d5d9e2;
+  --bg-pop: #ffffff;
+  --line-1: rgb(15 23 42 / 0.08);
+  --line-2: rgb(15 23 42 / 0.14);
+  --line-3: rgb(15 23 42 / 0.24);
+  --text-1: #111318;
+  --text-2: #4b505b;
+  --text-3: #6c7280;
+  --text-4: #9aa0ad;
+
+  /* data hues tuned for crisp contrast on white/cool-light surfaces */
+  --model: #2563eb;
+  --model-deep: #1d4ed8;
+  --domain: #0d9488;
+  --goal: #b45309;
+  --synthetic: #64748b;
+  --error: #dc2626;
+  --cache: #0284c7;
+  --backfill: rgb(15 23 42 / 0.055);
+  --backfill-stroke: rgb(15 23 42 / 0.16);
+  --status-warn: #b45309;
+  --status-good: #15803d;
+
+  --ink-bad: #b91c1c;
+  --ink-good: #15803d;
+  --ink-json-str: #334155;
+  --banner-warn-bg: #fffbeb;
+  --banner-bad-bg: #fef2f2;
+  --banner-good-bg: #f0fdf4;
+  --turn-focus: rgb(15 23 42 / 0.03);
+  --flash-bg: rgb(37 99 235 / 0.12);
+  --kbd-on-ink: rgb(255 255 255 / 0.85);
+  --kbd-on-border: rgb(255 255 255 / 0.25);
+  --kbd-on-bg: rgb(255 255 255 / 0.12);
+  --badge-ink: #ffffff;
+  --scrim: rgb(15 23 42 / 0.32);
+  --shadow-pop: 0 8px 24px rgb(15 23 42 / 0.12);
+  --shadow-pill: 0 6px 18px rgb(15 23 42 / 0.18);
+  --shadow-dialog: 0 24px 60px rgb(15 23 42 / 0.18);
+
+  color-scheme: light;
 }
 html[data-shell='electron'] {
   --tl-inset: 78px;
@@ -340,7 +405,7 @@ code {
   padding: 0 4px;
   border-radius: 8px;
   background: var(--status-warn);
-  color: var(--bg-0);
+  color: var(--badge-ink);
   font-size: 10px;
   font-weight: 700;
   margin-left: 4px;
@@ -357,16 +422,19 @@ code {
   font-size: 12px;
 }
 .banner.warn {
-  border-color: rgb(251 179 21 / 0.4);
+  background: var(--banner-warn-bg);
+  border-color: rgb(217 119 6 / 0.35);
   color: var(--status-warn);
 }
 .banner.bad {
-  border-color: rgb(220 60 61 / 0.45);
-  color: #f08a8a;
+  background: var(--banner-bad-bg);
+  border-color: rgb(220 60 61 / 0.4);
+  color: var(--ink-bad);
 }
 .banner.good {
-  border-color: rgb(10 172 35 / 0.4);
-  color: #7fd88c;
+  background: var(--banner-good-bg);
+  border-color: rgb(21 128 61 / 0.35);
+  color: var(--ink-good);
 }
 .banner.boot {
   margin: 6px 12px;
@@ -458,9 +526,9 @@ code {
   border-color: transparent;
 }
 .rail-new.on .kbd {
-  color: var(--bg-2);
-  border-color: rgb(0 0 0 / 0.22);
-  background: rgb(0 0 0 / 0.08);
+  color: var(--kbd-on-ink);
+  border-color: var(--kbd-on-border);
+  background: var(--kbd-on-bg);
 }
 .kbd {
   font-family: var(--font-mono);
@@ -695,7 +763,7 @@ code {
   border-bottom: 1px solid var(--line-1);
 }
 .turn.focused {
-  background: linear-gradient(90deg, rgb(255 255 255 / 0.025), transparent);
+  background: linear-gradient(90deg, var(--turn-focus), transparent);
 }
 .turn-head {
   display: flex;
@@ -833,7 +901,7 @@ pre.code {
 }
 @keyframes flash {
   0% {
-    background-color: rgb(255 255 255 / 0.12);
+    background-color: var(--flash-bg);
   }
   100% {
     background-color: transparent;
@@ -1362,7 +1430,7 @@ svg.wf {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--text-2);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  box-shadow: var(--shadow-pop);
   max-width: 320px;
   transform: translateX(min(0px, calc(100% * -1 + 120px)));
 }
@@ -1527,7 +1595,7 @@ svg.wf {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.5);
+  box-shadow: var(--shadow-pill);
   z-index: 4;
 }
 
@@ -1582,7 +1650,7 @@ svg.wf {
   color: var(--text-4);
 }
 .js {
-  color: #c9cbcf;
+  color: var(--ink-json-str);
   white-space: pre-wrap;
   word-break: break-all;
 }
@@ -1826,7 +1894,7 @@ table.kv td:first-child {
 .scrim {
   position: fixed;
   inset: 0;
-  background: rgb(0 0 0 / 0.55);
+  background: var(--scrim);
   display: grid;
   place-items: center;
   z-index: 100;
@@ -1839,7 +1907,7 @@ table.kv td:first-child {
   background: var(--bg-pop);
   border: 1px solid var(--line-2);
   border-radius: 10px;
-  box-shadow: 0 24px 60px rgb(0 0 0 / 0.6);
+  box-shadow: var(--shadow-dialog);
 }
 .dialog.wide {
   width: min(640px, 94vw);
@@ -1887,6 +1955,9 @@ select.input {
   background-position: right 9px center;
   background-size: 10px 6px;
   background-repeat: no-repeat;
+}
+:root[data-theme='light'] select.input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%234b505b' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 select.input::picker-icon {
   display: none;

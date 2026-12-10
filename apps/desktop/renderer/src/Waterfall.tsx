@@ -301,7 +301,7 @@ function Chart({ snap, derived, items, timeMode }: { snap: SessionSnapshot; deri
           </pattern>
           <pattern id="hatch-backfill" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(135)">
             <rect width="6" height="6" fill="var(--backfill)" />
-            <line x1="0" y1="0" x2="0" y2="6" stroke="rgb(255 255 255 / 0.14)" strokeWidth="1" />
+            <line x1="0" y1="0" x2="0" y2="6" stroke="var(--backfill-stroke)" strokeWidth="1" />
           </pattern>
         </defs>
         {(Object.keys(LANES) as Array<keyof typeof LANES>).map((k) => (
